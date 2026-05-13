@@ -1,0 +1,1593 @@
+ 
+========== AppUI.h ========== 
+#pragma once
+#include "imgui.h"
+#include <windows.h>
+#include <d3d11.h>
+#include <vector>
+#include <string>
+#include "UIModule.h"
+
+class AppUI {
+public:
+    AppUI();
+    ~AppUI();
+
+    void Init();
+    void Draw(HWND hwnd, ID3D11Device* pd3dDevice, int appWidth, int appHeight, bool& done);
+    void Release();
+
+private:
+    int current_theme = 0;
+    int selected_menu = 0;
+    std::vector<UIModule*> modules;
+
+    struct ThemeColors {
+        ImVec4 BgDeep;
+        ImVec4 BgSidebar;
+        ImVec4 BgContent;
+        ImVec4 Accent;
+        ImVec4 TextMain;
+        ImVec4 TextDim;
+        ImU32  ShadowCol;
+    } theme;
+
+    void ApplyTheme();
+    void DrawSystemSettings();
+}; 
+ 
+========== AppUI.cpp ========== 
+#include "AppUI.h"
+#include "YoloModule.h"
+#include "HardwareModule.h"
+#include "SandboxModule.h"
+// ≤ºæ÷≥£¡ø
+const float TOP_BAR_HEIGHT = 44.0f;
+const float SIDEBAR_WIDTH = 210.0f;
+const float GAP = 14.0f;
+
+AppUI::AppUI() {
+    modules.push_back(new YoloModule());
+    modules.push_back(new SandboxModule());
+    modules.push_back(new HardwareModule());
+}
+
+AppUI::~AppUI() {
+    for (auto module : modules) delete module;
+}
+
+void AppUI::Init() {
+    for (auto module : modules) module->Init();
+}
+
+void AppUI::ApplyTheme() {
+    ImGuiStyle& style = ImGui::GetStyle();
+
+    style.WindowRounding = 0.0f;
+    style.ChildRounding = 14.0f;
+    style.FrameRounding = 8.0f;
+    style.WindowPadding = ImVec2(0, 0);
+    style.ChildBorderSize = 0.0f;
+
+    if (current_theme == 0) {
+        theme.BgDeep = ImVec4(0.04f, 0.04f, 0.05f, 1.0f);
+        theme.BgSidebar = ImVec4(0.09f, 0.09f, 0.11f, 0.92f);
+        theme.BgContent = ImVec4(0.12f, 0.12f, 0.15f, 0.95f);
+        theme.Accent = ImVec4(0.48f, 0.42f, 0.96f, 1.0f);
+        theme.TextMain = ImVec4(1.00f, 1.00f, 1.00f, 1.0f);
+        theme.TextDim = ImVec4(0.55f, 0.55f, 0.60f, 1.0f);
+        theme.ShadowCol = IM_COL32(0, 0, 0, 80);
+        ImGui::StyleColorsDark();
+    }
+    else if (current_theme == 1) {
+        theme.BgDeep = ImVec4(0.92f, 0.92f, 0.96f, 1.0f);
+        theme.BgSidebar = ImVec4(0.98f, 0.98f, 1.00f, 0.85f);
+        theme.BgContent = ImVec4(1.00f, 1.00f, 1.00f, 0.95f);
+        theme.Accent = ImVec4(0.00f, 0.48f, 1.00f, 1.0f);
+        theme.TextMain = ImVec4(0.10f, 0.10f, 0.12f, 1.0f);
+        theme.TextDim = ImVec4(0.45f, 0.45f, 0.50f, 1.0f);
+        theme.ShadowCol = IM_COL32(100, 110, 130, 30);
+        ImGui::StyleColorsLight();
+    }
+    else if (current_theme == 2) {
+        theme.BgDeep = ImVec4(0.157f, 0.0f, 0.867f, 1.0f);
+        theme.BgSidebar = ImVec4(0.10f, 0.0f, 0.65f, 0.85f);
+        theme.BgContent = ImVec4(0.996f, 0.0f, 0.0f, 0.95f);
+        theme.Accent = ImVec4(1.00f, 0.92f, 0.00f, 1.0f);
+        theme.TextMain = ImVec4(1.00f, 1.00f, 1.00f, 1.0f);
+        theme.TextDim = ImVec4(1.00f, 1.00f, 1.00f, 0.75f);
+        theme.ShadowCol = IM_COL32(0, 0, 0, 100);
+        ImGui::StyleColorsDark();
+    }
+}
+
+void AppUI::Draw(HWND hwnd, ID3D11Device* pd3dDevice, int appWidth, int appHeight, bool& done) {
+    ApplyTheme();
+
+    ImGui::SetNextWindowPos(ImVec2(0, 0));
+    ImGui::SetNextWindowSize(ImVec2((float)appWidth, (float)appHeight));
+
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, theme.BgDeep);
+    ImGui::Begin("MainShell", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
+    ImGui::PopStyleColor();
+
+    ImDrawList* main_draw = ImGui::GetWindowDrawList();
+
+    // ==========================================
+    // 1. ∂•¿∏ (TopBar)
+    // ==========================================
+    ImGui::SetCursorPos(ImVec2(GAP, GAP));
+    main_draw->AddRectFilled(ImVec2(GAP + 4, GAP + 4), ImVec2(appWidth - GAP + 4, GAP + TOP_BAR_HEIGHT + 4), theme.ShadowCol, 16.0f);
+
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, theme.BgSidebar);
+    ImGui::BeginChild("TopCard", ImVec2(appWidth - GAP * 2, TOP_BAR_HEIGHT), true, ImGuiWindowFlags_NoScrollbar);
+
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    ImVec2 p = ImGui::GetCursorScreenPos();
+    draw_list->AddRect(p, ImVec2(p.x + appWidth - GAP * 2, p.y + TOP_BAR_HEIGHT), IM_COL32(255, 255, 255, 20), 16.0f, 0, 1.2f);
+
+    ImGui::SetCursorPos(ImVec2(24, 13));
+    ImGui::TextColored(theme.Accent, u8"–≈–ƒ¥Ûªµµ∞"); ImGui::SameLine();
+    ImGui::TextColored(theme.TextDim, u8"|  ∂®÷∆π§◊˜Ã®");
+
+    ImGui::SetCursorPos(ImVec2(appWidth - GAP * 2 - 95, 7));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(theme.Accent.x, theme.Accent.y, theme.Accent.z, 0.25f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(theme.Accent.x, theme.Accent.y, theme.Accent.z, 0.5f));
+
+    if (ImGui::Button(u8"“ª", ImVec2(38, 30))) ::ShowWindow(hwnd, SW_MINIMIZE);
+    ImGui::SameLine(0, 8);
+
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.9f, 0.2f, 0.2f, 0.6f));
+    if (ImGui::Button("X", ImVec2(38, 30))) done = true;
+    ImGui::PopStyleColor(4);
+
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
+
+    // ==========================================
+    // 2. ≤‡±ﬂ¿∏ (Sidebar) - Œﬁ ˙œﬂ£¨Œƒ◊÷æ¯∂‘æ”÷–
+    // ==========================================
+    float sidebar_y = TOP_BAR_HEIGHT + GAP * 2;
+    ImGui::SetCursorPos(ImVec2(GAP, sidebar_y));
+    main_draw->AddRectFilled(ImVec2(GAP + 3, sidebar_y + 3), ImVec2(GAP + SIDEBAR_WIDTH + 3, appHeight - GAP + 3), theme.ShadowCol, 16.0f);
+
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, theme.BgSidebar);
+    ImGui::BeginChild("SidebarCard", ImVec2(SIDEBAR_WIDTH, appHeight - sidebar_y - GAP), true);
+
+    ImGui::Dummy(ImVec2(0, 12));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 8.0f));
+
+    float btn_w = SIDEBAR_WIDTH - 36.0f;
+    float btn_h = 42.0f;
+    float center_x = (SIDEBAR_WIDTH - btn_w) * 0.5f;
+
+    for (int i = 0; i <= (int)modules.size(); ++i) {
+        bool selected = (selected_menu == i);
+        std::string name = (i < modules.size()) ? modules[i]->GetModuleName() : u8"œµÕ≥…Ë÷√";
+
+        // °æ∫À–ƒ≈≈¥Ì°ø£∫◊‘∂Ø∞—ƒ£øÈ√˚◊÷ø™Õ∑µƒ∂‡”‡ø’∏Ò–ﬁºÙµÙ£¨∑¿÷πæ”÷–À„∑®À„Õ·
+        size_t first_non_space = name.find_first_not_of(" ");
+        if (first_non_space != std::string::npos) {
+            name = name.substr(first_non_space);
+        }
+
+        ImGui::PushID(i);
+
+        ImGui::SetCursorPosX(center_x);
+        ImVec2 cur_p = ImGui::GetCursorScreenPos();
+        ImDrawList* s_draw = ImGui::GetWindowDrawList();
+
+        if (ImGui::InvisibleButton("item", ImVec2(btn_w, btn_h))) selected_menu = i;
+        bool hovered = ImGui::IsItemHovered();
+
+        // ±≥æ∞Ω∫ƒ“…´øÈ
+        ImU32 col = selected ? ImGui::GetColorU32(theme.Accent) :
+            hovered ? ImGui::GetColorU32(ImVec4(theme.Accent.x, theme.Accent.y, theme.Accent.z, 0.15f)) : 0;
+
+        if (col != 0) {
+            s_draw->AddRectFilled(cur_p, ImVec2(cur_p.x + btn_w, cur_p.y + btn_h), col, 10.0f);
+        }
+
+        // °æÀ´œÚæ¯∂‘æ”÷–À„∑®°ø£∫≥πµ◊∏…µÙ÷∏ æ ˙œﬂ£¨»√Œƒ◊÷Œª”⁄Ω∫ƒ“◊Ó÷––ƒ
+        ImVec2 textSize = ImGui::CalcTextSize(name.c_str());
+        float text_x = cur_p.x + (btn_w - textSize.x) * 0.5f; // ÀÆ∆Ωæ¯∂‘æ”÷–
+        float text_y = cur_p.y + (btn_h - textSize.y) * 0.5f; // ¥π÷±æ¯∂‘æ”÷–
+
+        s_draw->AddText(ImVec2(text_x, text_y),
+            selected ? ImGui::GetColorU32(theme.TextMain) : ImGui::GetColorU32(theme.TextDim),
+            name.c_str());
+
+        ImGui::PopID();
+    }
+    ImGui::PopStyleVar();
+
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
+
+    // ==========================================
+    // 3. ƒ⁄»›«¯ (Content Area)
+    // ==========================================
+    float content_x = SIDEBAR_WIDTH + GAP * 2;
+    ImGui::SetCursorPos(ImVec2(content_x, sidebar_y));
+    main_draw->AddRectFilled(ImVec2(content_x + 5, sidebar_y + 5), ImVec2(appWidth - GAP + 5, appHeight - GAP + 5), theme.ShadowCol, 16.0f);
+
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, theme.BgContent);
+    ImGui::BeginChild("ContentCard", ImVec2(appWidth - content_x - GAP, appHeight - sidebar_y - GAP), true);
+
+    ImDrawList* c_draw = ImGui::GetWindowDrawList();
+    ImVec2 cp = ImGui::GetCursorScreenPos();
+    c_draw->AddRect(cp, ImVec2(cp.x + appWidth - content_x - GAP, cp.y + appHeight - sidebar_y - GAP), IM_COL32(255, 255, 255, 15), 16.0f, 0, 1.0f);
+
+    ImGui::Indent(30.0f); ImGui::Dummy(ImVec2(0, 30));
+
+    if (selected_menu < modules.size()) {
+        modules[selected_menu]->Draw(pd3dDevice);
+    }
+    else {
+        DrawSystemSettings();
+    }
+
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
+
+    ImGui::End();
+}
+
+void AppUI::DrawSystemSettings() {
+    ImGui::TextColored(theme.Accent, u8"°ˆ ÷˜Ã‚—°‘Ò");
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    if (ImGui::Selectable(u8" ”ƒ¡È∞µ∫⁄ (Ghostly Deep)", current_theme == 0)) { current_theme = 0; }
+    if (ImGui::Selectable(u8" ¥ø∞◊∞Ïπ´ (Clear Office)", current_theme == 1)) { current_theme = 1; }
+    if (ImGui::Selectable(u8" º´øÕ∑¥≤Ó (Hyper Contrast)", current_theme == 2)) { current_theme = 2; }
+
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::TextDisabled(u8"º‹ππ◊¥Ã¨: …Ëº∆ UI ∫Û‘Ÿ¬˝¬˝ÃÌº”π¶ƒ‹");
+}
+
+void AppUI::Release() {
+    for (auto m : modules) m->Release();
+} 
+ 
+========== main.cpp ========== 
+#include "imgui.h"
+#include "imgui_impl_win32.h"
+#include "imgui_impl_dx11.h"
+#include <d3d11.h>
+#include <tchar.h>
+#include <dwmapi.h>
+#include "AppUI.h" 
+
+#pragma comment(lib, "d3d11.lib")
+#pragma comment(lib, "d3dcompiler.lib")
+#pragma comment(lib, "dwmapi.lib")
+// °æ÷’º´æ»–«°ø£∫»”∏¯¡¥Ω”∆˜“ª∏ˆ OpenGL ø‚£¨∂¬◊°µ◊≤„∞¸µƒ◊Ï£°
+#pragma comment(lib, "opengl32.lib")
+#pragma comment(linker, "/subsystem:windows /ENTRY:mainCRTStartup")
+
+const int APP_WIDTH = 1024;
+const int APP_HEIGHT = 640;
+
+static ID3D11Device* g_pd3dDevice = nullptr;
+static ID3D11DeviceContext* g_pd3dDeviceContext = nullptr;
+static IDXGISwapChain* g_pSwapChain = nullptr;
+static UINT                     g_ResizeWidth = 0, g_ResizeHeight = 0;
+static ID3D11RenderTargetView* g_mainRenderTargetView = nullptr;
+
+bool CreateDeviceD3D(HWND hWnd);
+void CleanupDeviceD3D();
+void CreateRenderTarget();
+void CleanupRenderTarget();
+LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+int main(int, char**)
+{
+    ImGui_ImplWin32_EnableDpiAwareness();
+    WNDCLASSEXW wc = { sizeof(wc), CS_CLASSDC, WndProc, 0L, 0L, GetModuleHandle(nullptr), nullptr, nullptr, nullptr, nullptr, L"MyAppContext", nullptr };
+    ::RegisterClassExW(&wc);
+
+    HWND hwnd = ::CreateWindowExW(0, wc.lpszClassName, L"Œ“µƒ◊® ÙApp", WS_POPUP,
+        (GetSystemMetrics(SM_CXSCREEN) - APP_WIDTH) / 2,
+        (GetSystemMetrics(SM_CYSCREEN) - APP_HEIGHT) / 2,
+        APP_WIDTH, APP_HEIGHT, nullptr, nullptr, wc.hInstance, nullptr);
+
+    int corner_pref = 2;
+    ::DwmSetWindowAttribute(hwnd, 33, &corner_pref, sizeof(corner_pref));
+
+    if (!CreateDeviceD3D(hwnd))
+    {
+        CleanupDeviceD3D();
+        ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
+        return 1;
+    }
+
+    ::ShowWindow(hwnd, SW_SHOWDEFAULT);
+    ::UpdateWindow(hwnd);
+
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO(); (void)io;
+
+    ImGuiStyle& style = ImGui::GetStyle();
+    style.WindowRounding = 8.0f;
+    style.FrameRounding = 6.0f;
+
+    ImGui_ImplWin32_Init(hwnd);
+    ImGui_ImplDX11_Init(g_pd3dDevice, g_pd3dDeviceContext);
+
+    ImFont* font = io.Fonts->AddFontFromFileTTF("c:\\Windows\\Fonts\\msyh.ttc", 22.0f, nullptr, io.Fonts->GetGlyphRangesChineseFull());
+    IM_ASSERT(font != nullptr);
+
+    AppUI ui;
+    ui.Init();
+
+    bool done = false;
+    while (!done)
+    {
+        MSG msg;
+        while (::PeekMessage(&msg, nullptr, 0U, 0U, PM_REMOVE))
+        {
+            ::TranslateMessage(&msg);
+            ::DispatchMessage(&msg);
+            if (msg.message == WM_QUIT) done = true;
+        }
+        if (done) break;
+
+        if (g_ResizeWidth != 0 && g_ResizeHeight != 0)
+        {
+            CleanupRenderTarget();
+            g_pSwapChain->ResizeBuffers(0, g_ResizeWidth, g_ResizeHeight, DXGI_FORMAT_UNKNOWN, 0);
+            g_ResizeWidth = g_ResizeHeight = 0;
+            CreateRenderTarget();
+        }
+
+        ImGui_ImplDX11_NewFrame();
+        ImGui_ImplWin32_NewFrame();
+        ImGui::NewFrame();
+
+        ui.Draw(hwnd, g_pd3dDevice, APP_WIDTH, APP_HEIGHT, done);
+
+        ImGui::Render();
+        const float clear_color[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        g_pd3dDeviceContext->OMSetRenderTargets(1, &g_mainRenderTargetView, nullptr);
+        g_pd3dDeviceContext->ClearRenderTargetView(g_mainRenderTargetView, clear_color);
+        ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+        g_pSwapChain->Present(1, 0);
+    }
+
+    ui.Release();
+
+    ImGui_ImplDX11_Shutdown();
+    ImGui_ImplWin32_Shutdown();
+    ImGui::DestroyContext();
+    CleanupDeviceD3D();
+    ::DestroyWindow(hwnd);
+    ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
+
+    return 0;
+}
+
+bool CreateDeviceD3D(HWND hWnd)
+{
+    DXGI_SWAP_CHAIN_DESC sd;
+    ZeroMemory(&sd, sizeof(sd));
+    sd.BufferCount = 2;
+    sd.BufferDesc.Width = 0;
+    sd.BufferDesc.Height = 0;
+    sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    sd.BufferDesc.RefreshRate.Numerator = 60;
+    sd.BufferDesc.RefreshRate.Denominator = 1;
+    sd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
+    sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    sd.OutputWindow = hWnd;
+    sd.SampleDesc.Count = 1;
+    sd.SampleDesc.Quality = 0;
+    sd.Windowed = TRUE;
+    sd.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
+
+    UINT createDeviceFlags = 0;
+    D3D_FEATURE_LEVEL featureLevel;
+    const D3D_FEATURE_LEVEL featureLevelArray[2] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0, };
+    if (D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, createDeviceFlags, featureLevelArray, 2, D3D11_SDK_VERSION, &sd, &g_pSwapChain, &g_pd3dDevice, &featureLevel, &g_pd3dDeviceContext) != S_OK)
+        return false;
+
+    CreateRenderTarget();
+    return true;
+}
+
+void CleanupDeviceD3D()
+{
+    CleanupRenderTarget();
+    if (g_pSwapChain) { g_pSwapChain->Release(); g_pSwapChain = nullptr; }
+    if (g_pd3dDeviceContext) { g_pd3dDeviceContext->Release(); g_pd3dDeviceContext = nullptr; }
+    if (g_pd3dDevice) { g_pd3dDevice->Release(); g_pd3dDevice = nullptr; }
+}
+
+void CreateRenderTarget()
+{
+    ID3D11Texture2D* pBackBuffer;
+    g_pSwapChain->GetBuffer(0, IID_PPV_ARGS(&pBackBuffer));
+    g_pd3dDevice->CreateRenderTargetView(pBackBuffer, nullptr, &g_mainRenderTargetView);
+    pBackBuffer->Release();
+}
+
+void CleanupRenderTarget()
+{
+    if (g_mainRenderTargetView) { g_mainRenderTargetView->Release(); g_mainRenderTargetView = nullptr; }
+}
+
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam)) return true;
+
+    switch (msg)
+    {
+    case WM_NCHITTEST:
+    {
+        POINT pt;
+        GetCursorPos(&pt);
+        ScreenToClient(hWnd, &pt);
+        RECT rect;
+        GetClientRect(hWnd, &rect);
+        if (pt.y < 40 && pt.x < (rect.right - 120))
+            return HTCAPTION;
+        return ::DefWindowProcW(hWnd, msg, wParam, lParam);
+    }
+    case WM_SIZE:
+        if (wParam == SIZE_MINIMIZED) return 0;
+        g_ResizeWidth = (UINT)LOWORD(lParam);
+        g_ResizeHeight = (UINT)HIWORD(lParam);
+        return 0;
+    case WM_SYSCOMMAND:
+        if ((wParam & 0xfff0) == SC_KEYMENU) return 0;
+        break;
+    case WM_DESTROY:
+        ::PostQuitMessage(0);
+        return 0;
+    }
+    return ::DefWindowProcW(hWnd, msg, wParam, lParam);
+}
+ 
+ 
+========== UIModule.h ========== 
+#pragma once
+#include "imgui.h"
+#include <d3d11.h>
+#include <string>
+
+// À˘”– UI ƒ£øÈµƒª˘¿‡£®Ω”ø⁄£©
+class UIModule {
+public:
+    virtual ~UIModule() = default;
+
+    // ªÒ»°ƒ£øÈ‘⁄≤‡±ﬂ¿∏œ‘ æµƒ√˚≥∆
+    virtual std::string GetModuleName() const = 0;
+
+    // ƒ£øÈ≥ı ºªØ¬ﬂº≠£®∑÷≈‰ƒ⁄¥Ê°¢¡¨Ω”◊ ‘¥µ»£©
+    virtual void Init() {}
+
+    // ƒ£øÈµƒ∫À–ƒªÊ÷∆¬ﬂº≠£®”…÷˜øÚº‹‘⁄√ø“ª÷°µ˜”√£©
+    virtual void Draw(ID3D11Device* pd3dDevice) = 0;
+
+    // ƒ£øÈ«Â¿Ì¬ﬂº≠£® Õ∑≈œ‘¥Ê°¢∂œø™¡¨Ω”µ»£©
+    virtual void Release() {}
+};
+
+ 
+ 
+========== YoloModule.cpp ========== 
+#include "YoloModule.h"
+#include "SpoutLibrary.h"
+#include <stdlib.h>
+#include <filesystem>
+#include <string> // “˝»Î◊÷∑˚¥Æø‚”√”⁄∂ØÃ¨…˙≥…¡–±Ì
+#pragma comment(lib, "SpoutLibrary.lib")
+
+namespace fs = std::filesystem;
+
+std::string YoloModule::GetModuleName() const {
+    return u8"YOLO  ”æı";
+}
+
+void YoloModule::RefreshModelList() {
+    modelList.clear();
+    modelList.push_back(u8"--- Ω˚”√ ”æı∫À–ƒ ---");
+    try {
+        for (const auto& entry : fs::directory_iterator(fs::current_path())) {
+            if (entry.path().extension() == ".onnx") {
+                modelList.push_back(entry.path().filename().string());
+            }
+        }
+    }
+    catch (...) {}
+}
+
+void YoloModule::Init() {
+    strcpy_s(senderName, "OBS");
+    sWidth = 0; sHeight = 0;
+    pLocalTexture = nullptr;
+    pView = nullptr;
+    cpu_buffer = nullptr;
+    spoutInst = GetSpout();
+    engine = new YoloEngine();
+    RefreshModelList();
+}
+
+void YoloModule::Draw(ID3D11Device* pd3dDevice) {
+    ImGui::TextDisabled(u8" ”æı“˝«Ê‘À––◊¥Ã¨√Ê∞Â");
+    ImGui::SameLine(ImGui::GetWindowWidth() - 180);
+    ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.2f, 1.0f), u8"UI ÷°¬ : %.1f FPS", ImGui::GetIO().Framerate);
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    if (ImGui::BeginTable("YoloLayout", 2, ImGuiTableFlags_None)) {
+        ImGui::TableSetupColumn("Canvas", ImGuiTableColumnFlags_WidthFixed, 320.0f);
+        ImGui::TableSetupColumn("Settings", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+        ImGui::BeginChild("CanvasFrame", ImVec2(320, 320), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+
+        SPOUTLIBRARY* spout = (SPOUTLIBRARY*)spoutInst;
+        bool has_frame = false;
+        ImVec2 canvas_pos = ImGui::GetCursorScreenPos();
+
+        if (spout && senderName[0] != '\0') {
+            unsigned int w = 320, h = 320;
+            if (spout->CreateReceiver(senderName, w, h)) {
+                sWidth = w;
+                sHeight = h;
+                if (w > 0 && h > 0) {
+                    static unsigned int lastW = 0, lastH = 0;
+                    if (!pLocalTexture || lastW != w || lastH != h) {
+                        if (pView) { pView->Release(); pView = nullptr; }
+                        if (pLocalTexture) { pLocalTexture->Release(); pLocalTexture = nullptr; }
+                        if (cpu_buffer) { delete[] cpu_buffer; cpu_buffer = nullptr; }
+
+                        cpu_buffer = new uint8_t[w * h * 4];
+                        D3D11_TEXTURE2D_DESC desc;
+                        ZeroMemory(&desc, sizeof(desc));
+                        desc.Width = w; desc.Height = h;
+                        desc.MipLevels = 1; desc.ArraySize = 1;
+                        desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+                        desc.SampleDesc.Count = 1;
+                        desc.Usage = D3D11_USAGE_DYNAMIC;
+                        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+                        desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+                        pd3dDevice->CreateTexture2D(&desc, nullptr, &pLocalTexture);
+                        if (pLocalTexture) { pd3dDevice->CreateShaderResourceView(pLocalTexture, nullptr, &pView); }
+                        lastW = w; lastH = h;
+                    }
+
+                    if (spout->ReceiveImage(cpu_buffer, 0x80E1, false, 0)) {
+
+                        if (engine && engine->IsLoaded()) {
+                            current_target = engine->Infer(cpu_buffer, w, h, confThreshold, targetClass);
+                        }
+                        else {
+                            current_target = { 0 };
+                        }
+
+                        for (unsigned int i = 0; i < w * h; i++) {
+                            uint8_t b = cpu_buffer[i * 4];
+                            uint8_t r = cpu_buffer[i * 4 + 2];
+                            cpu_buffer[i * 4] = r;
+                            cpu_buffer[i * 4 + 2] = b;
+                            cpu_buffer[i * 4 + 3] = 255;
+                        }
+
+                        if (pLocalTexture) {
+                            ID3D11DeviceContext* pContext = nullptr;
+                            pd3dDevice->GetImmediateContext(&pContext);
+                            if (pContext) {
+                                D3D11_MAPPED_SUBRESOURCE mapped;
+                                if (SUCCEEDED(pContext->Map(pLocalTexture, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) {
+                                    for (unsigned int r = 0; r < h; r++) {
+                                        memcpy((uint8_t*)mapped.pData + r * mapped.RowPitch, cpu_buffer + r * w * 4, w * 4);
+                                    }
+                                    pContext->Unmap(pLocalTexture, 0);
+                                }
+                                pContext->Release();
+                            }
+                        }
+
+                        if (pView) {
+                            ImGui::Image((void*)pView, ImVec2(320, 320));
+                            has_frame = true;
+
+                            if (current_target.conf > 0) {
+                                ImDrawList* draw_list = ImGui::GetWindowDrawList();
+
+                                float cx = canvas_pos.x + current_target.x * 320.0f;
+                                float cy = canvas_pos.y + current_target.y * 320.0f;
+                                float cw = current_target.w * 320.0f;
+                                float ch = current_target.h * 320.0f;
+
+                                float left = cx - cw / 2.0f;
+                                float top = cy - ch / 2.0f;
+                                float right = cx + cw / 2.0f;
+                                float bottom = cy + ch / 2.0f;
+
+                                ImU32 box_col = (current_target.class_id == 0) ? IM_COL32(255, 0, 0, 255) : IM_COL32(255, 165, 0, 255);
+                                draw_list->AddRect(ImVec2(left, top), ImVec2(right, bottom), box_col, 0.0f, 0, 2.0f);
+
+                                char conf_text[64];
+                                sprintf_s(conf_text, "[ID:%d] %.0f%%", current_target.class_id, current_target.conf * 100);
+                                draw_list->AddText(ImVec2(left, top - 18), IM_COL32(0, 255, 0, 255), conf_text);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!has_frame) {
+            ImVec2 textSize = ImGui::CalcTextSize(u8"NO SIGNAL");
+            ImGui::SetCursorPos(ImVec2((320 - textSize.x) * 0.5f, (320 - textSize.y) * 0.5f));
+            ImGui::TextColored(ImVec4(0.8f, 0.3f, 0.3f, 1.0f), u8"NO SIGNAL");
+            sWidth = 0; sHeight = 0;
+        }
+        ImGui::EndChild();
+        ImGui::PopStyleVar();
+
+        ImGui::TableSetColumnIndex(1);
+        ImGui::Indent(15.0f);
+
+        ImGui::TextColored(ImVec4(0.66f, 0.33f, 0.97f, 1.0f), u8"°ˆ …Òæ≠Õ¯¬Áƒ⁄∫À");
+        ImGui::TextColored(ImVec4(0.5f, 0.5f, 0.5f, 1.0f), u8"—°‘Òƒ£–Õ");
+
+        if (ImGui::Button(u8"À¢–¬", ImVec2(45, 0))) {
+            RefreshModelList();
+            selectedModelIndex = 0;
+        }
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(-1.0f);
+        if (ImGui::BeginCombo("##ModelCombo", modelList[selectedModelIndex].c_str())) {
+            for (int i = 0; i < modelList.size(); i++) {
+                bool is_selected = (selectedModelIndex == i);
+                if (ImGui::Selectable(modelList[i].c_str(), is_selected)) selectedModelIndex = i;
+                if (is_selected) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+
+        ImGui::Spacing();
+        if (ImGui::Button(u8"”¶”√¥Àƒ£–Õ…Ë÷√", ImVec2(-1.0f, 35))) {
+            if (selectedModelIndex == 0) {
+                engine->Init(L"");
+                isModelLoaded = false;
+                strcpy_s(loadStatus, u8" ”æı∫À–ƒ“—–∂‘ÿ");
+            }
+            else {
+                strcpy_s(loadStatus, u8"’˝‘⁄◊∞‘ÿ¥Ûƒ‘...");
+                std::string modelName = modelList[selectedModelIndex];
+                wchar_t wModelPath[512];
+                size_t outSize;
+                mbstowcs_s(&outSize, wModelPath, 512, modelName.c_str(), _TRUNCATE);
+
+                if (engine->Init(wModelPath)) {
+                    isModelLoaded = true;
+                    strcpy_s(loadStatus, u8"º”‘ÿ≥…π¶£°ƒø±ÍºÏÀ˜÷–...");
+                }
+                else {
+                    isModelLoaded = false;
+                    strcpy_s(loadStatus, u8"º”‘ÿ ß∞‹£∫ƒ£–ÕÀªµ");
+                }
+            }
+        }
+
+        if (isModelLoaded) {
+            ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.2f, 1.0f), u8"◊¥Ã¨: %s", loadStatus);
+        }
+        else {
+            ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), u8"◊¥Ã¨: %s", loadStatus);
+        }
+
+        ImGui::Spacing();
+        if (engine && engine->IsLoaded()) {
+            int arch = engine->GetDetectedArch();
+            const char* arch_str = u8"…®√Ë ˝æ›æÿ’Û÷–...";
+            if (arch == 0) arch_str = u8"YOLOv8 / v9 (√™µ„”Œ¿ÎÃ¨)";
+            else if (arch == 1) arch_str = u8"YOLOv5 / v7 (Õ¯∏Òæ– ¯Ã¨)";
+            ImGui::TextColored(ImVec4(0.0f, 0.8f, 1.0f, 1.0f), u8"Ω·ππ¿◊¥Ô: %s", arch_str);
+        }
+
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+
+        // °æ∂ØÃ¨Õª∆∆ 80 ∑÷¿‡°ø£∫÷ß≥÷πŸ∑Ω COCO  ˝æ›ºØµƒ»´¡ø¿◊¥Ô
+        ImGui::TextColored(ImVec4(0.66f, 0.33f, 0.97f, 1.0f), u8"°ˆ ƒø±Í¿◊¥Ôπ˝¬À");
+        ImGui::TextColored(ImVec4(0.5f, 0.5f, 0.5f, 1.0f), u8"÷ª◊∑◊ŸÃÿ∂®≤øŒª (÷ß≥÷80»´¡ø∑÷¿‡)");
+
+        std::string preview_text = (targetClass == -1) ? u8"»´≤∂ªÒ (◊Ó∏ﬂ÷√–≈∂»)" : (std::string(u8"À¯∂® ID: ") + std::to_string(targetClass));
+        ImGui::SetNextItemWidth(-1.0f);
+        if (ImGui::BeginCombo("##ClassFilter", preview_text.c_str())) {
+
+            bool select_all = (targetClass == -1);
+            if (ImGui::Selectable(u8"»´≤∂ªÒ (◊Ó∏ﬂ÷√–≈∂»)", select_all)) targetClass = -1;
+            if (select_all) ImGui::SetItemDefaultFocus();
+
+            // ∂ØÃ¨…˙≥… 0~79 µƒπŸ∑Ω∑÷¿‡¡–±Ì
+            for (int n = 0; n < 80; n++) {
+                std::string label = std::string(u8"À¯∂® ID: ") + std::to_string(n);
+                bool is_selected = (targetClass == n);
+                if (ImGui::Selectable(label.c_str(), is_selected)) targetClass = n;
+                if (is_selected) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+
+        ImGui::TextColored(ImVec4(0.66f, 0.33f, 0.97f, 1.0f), u8"°ˆ –≈∫≈‘¥≈‰÷√");
+        ImGui::SetNextItemWidth(-1.0f);
+        ImGui::InputText(u8" Ω” ’Õ®µ¿", senderName, 256);
+
+        ImGui::Spacing();
+        ImGui::TextColored(ImVec4(0.66f, 0.33f, 0.97f, 1.0f), u8"°ˆ  ∂±„–÷µ");
+        ImGui::SetNextItemWidth(-1.0f);
+        ImGui::SliderFloat(u8" ÷√–≈∂»", &confThreshold, 0.1f, 1.0f, "%.2f");
+
+        ImGui::Unindent(15.0f);
+        ImGui::EndTable();
+    }
+}
+
+void YoloModule::Release() {
+    SPOUTLIBRARY* spout = (SPOUTLIBRARY*)spoutInst;
+    if (spout) { spout->Release(); spoutInst = nullptr; }
+    if (pView) { pView->Release(); pView = nullptr; }
+    if (pLocalTexture) { pLocalTexture->Release(); pLocalTexture = nullptr; }
+    if (cpu_buffer) { delete[] cpu_buffer; cpu_buffer = nullptr; }
+    if (engine) { delete engine; engine = nullptr; }
+} 
+ 
+========== YoloEngine.hpp ========== 
+#pragma once
+#include "onnxruntime_cxx_api.h"
+#include <vector>
+#include <algorithm>
+
+#pragma comment(lib, "onnxruntime.lib")
+
+struct BoundingBox {
+    float x, y, w, h, conf;
+    int class_id;
+};
+
+class YoloEngine {
+private:
+    Ort::Env env;
+    Ort::Session* session = nullptr;
+    Ort::MemoryInfo memory_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU);
+
+    std::vector<float> input_tensor_values;
+    int input_w = 640;
+    int input_h = 640;
+
+    // º«¬º◊Ó–¬–·ÃΩµΩµƒº‹ππ◊¥Ã¨
+    int last_detected_arch = -1; // -1: Œ¥÷™, 0: YOLOv8, 1: YOLOv5
+
+public:
+    YoloEngine() : env(ORT_LOGGING_LEVEL_WARNING, "YOLO") {}
+
+    ~YoloEngine() {
+        if (session) delete session;
+    }
+
+    bool IsLoaded() const {
+        return session != nullptr;
+    }
+
+    int GetDetectedArch() const {
+        return last_detected_arch;
+    }
+
+    bool Init(const wchar_t* model_path) {
+        if (session) {
+            delete session;
+            session = nullptr;
+        }
+
+        Ort::SessionOptions options;
+        options.SetIntraOpNumThreads(4);
+        try {
+            session = new Ort::Session(env, model_path, options);
+
+            Ort::TypeInfo type_info = session->GetInputTypeInfo(0);
+            auto tensor_info = type_info.GetTensorTypeAndShapeInfo();
+            std::vector<int64_t> input_node_dims = tensor_info.GetShape();
+
+            if (input_node_dims.size() >= 4) {
+                input_h = input_node_dims[2];
+                input_w = input_node_dims[3];
+            }
+            if (input_h <= 0) input_h = 320;
+            if (input_w <= 0) input_w = 320;
+
+            input_tensor_values.resize(1 * 3 * input_w * input_h);
+            return true;
+        }
+        catch (...) {
+            return false;
+        }
+    }
+
+    // °æ…˝º∂°ø£∫…æ≥˝¡À ÷∂Øµƒ model_type£¨»´√Ê≤…”√»´◊‘∂Ø–·ÃΩ
+    BoundingBox Infer(uint8_t* bgra_buffer, int orig_w, int orig_h, float conf_threshold, int target_class) {
+        BoundingBox best_box = { 0, 0, 0, 0, 0, -1 };
+        if (!session || orig_w <= 0 || orig_h <= 0) return best_box;
+
+        for (int y = 0; y < input_h; ++y) {
+            for (int x = 0; x < input_w; ++x) {
+                int srcX = x * orig_w / input_w;
+                int srcY = y * orig_h / input_h;
+
+                if (srcX >= orig_w) srcX = orig_w - 1;
+                if (srcY >= orig_h) srcY = orig_h - 1;
+
+                int idx = (srcY * orig_w + srcX) * 4;
+                input_tensor_values[0 * input_w * input_h + y * input_w + x] = bgra_buffer[idx + 2] / 255.0f;
+                input_tensor_values[1 * input_w * input_h + y * input_w + x] = bgra_buffer[idx + 1] / 255.0f;
+                input_tensor_values[2 * input_w * input_h + y * input_w + x] = bgra_buffer[idx + 0] / 255.0f;
+            }
+        }
+
+        std::vector<int64_t> input_shape = { 1, 3, input_w, input_h };
+        auto input_tensor = Ort::Value::CreateTensor<float>(memory_info, input_tensor_values.data(), input_tensor_values.size(), input_shape.data(), input_shape.size());
+
+        const char* input_names[] = { "images" };
+        const char* output_names[] = { "output0" };
+
+        auto output_tensors = session->Run(Ort::RunOptions{ nullptr }, input_names, &input_tensor, 1, output_names, 1);
+        float* out_data = output_tensors[0].GetTensorMutableData<float>();
+        auto shape = output_tensors[0].GetTensorTypeAndShapeInfo().GetShape();
+
+        int dim1 = shape[1];
+        int dim2 = shape[2];
+        int dimensions, elements;
+        bool isTransposed = false;
+
+        if (dim1 < dim2) {
+            dimensions = dim1;
+            elements = dim2;
+            isTransposed = false;
+        }
+        else {
+            dimensions = dim2;
+            elements = dim1;
+            isTransposed = true;
+        }
+
+        // °æ◊‘∂Ø–·ÃΩ¬ﬂº≠°ø£∫Õ®π˝’≈¡ø√Êª˝£¨∑¥Õ∆ƒ£–Õµƒ’Ê µº‹ππ
+        if (elements == 2100 || elements == 8400 || elements == 33600) {
+            last_detected_arch = 0; // Œﬁ√™øÚΩ·ππ -> YOLOv8/v9
+        }
+        else if (elements == 6300 || elements == 25200 || elements == 100800) {
+            last_detected_arch = 1; // »˝√™øÚΩ·ππ -> YOLOv5/v7
+        }
+
+        for (int i = 0; i < elements; ++i) {
+            float max_cls_conf = 0.0f;
+            int best_class = -1;
+
+            // ◊‘∂Ø¬∑”…µΩ’˝»∑µƒΩ‚Œˆ∑÷÷ß
+            if (last_detected_arch == 0) {
+                if (target_class != -1) {
+                    if (4 + target_class < dimensions) {
+                        max_cls_conf = isTransposed ? out_data[i * dimensions + 4 + target_class] : out_data[(4 + target_class) * elements + i];
+                        best_class = target_class;
+                    }
+                }
+                else {
+                    for (int c = 4; c < dimensions; ++c) {
+                        float conf = isTransposed ? out_data[i * dimensions + c] : out_data[c * elements + i];
+                        if (conf > max_cls_conf) { max_cls_conf = conf; best_class = c - 4; }
+                    }
+                }
+            }
+            else {
+                float obj_conf = isTransposed ? out_data[i * dimensions + 4] : out_data[4 * elements + i];
+                if (target_class != -1) {
+                    if (5 + target_class < dimensions) {
+                        float cls_conf = isTransposed ? out_data[i * dimensions + 5 + target_class] : out_data[(5 + target_class) * elements + i];
+                        max_cls_conf = obj_conf * cls_conf;
+                        best_class = target_class;
+                    }
+                }
+                else {
+                    for (int c = 5; c < dimensions; ++c) {
+                        float cls_conf = isTransposed ? out_data[i * dimensions + c] : out_data[c * elements + i];
+                        float final_conf = obj_conf * cls_conf;
+                        if (final_conf > max_cls_conf) { max_cls_conf = final_conf; best_class = c - 5; }
+                    }
+                }
+            }
+
+            if (max_cls_conf >= conf_threshold) {
+                if (max_cls_conf > best_box.conf) {
+                    best_box.conf = max_cls_conf;
+                    best_box.class_id = best_class;
+
+                    float bx = isTransposed ? out_data[i * dimensions + 0] : out_data[0 * elements + i];
+                    float by = isTransposed ? out_data[i * dimensions + 1] : out_data[1 * elements + i];
+                    float bw = isTransposed ? out_data[i * dimensions + 2] : out_data[2 * elements + i];
+                    float bh = isTransposed ? out_data[i * dimensions + 3] : out_data[3 * elements + i];
+
+                    best_box.x = bx / (float)input_w;
+                    best_box.y = by / (float)input_h;
+                    best_box.w = bw / (float)input_w;
+                    best_box.h = bh / (float)input_h;
+                }
+            }
+        }
+        return best_box;
+    }
+}; 
+ 
+========== YoloModule.h ========== 
+#pragma once
+#include "UIModule.h"
+#include <cstdint>
+#include <vector>
+#include <string>
+#include "YoloEngine.hpp" 
+
+class YoloModule : public UIModule {
+public:
+    std::string GetModuleName() const override;
+    void Init() override;
+    void Draw(ID3D11Device* pd3dDevice) override;
+    void Release() override;
+
+private:
+    void* spoutInst = nullptr;
+    char senderName[256];
+    unsigned int sWidth, sHeight;
+
+    ID3D11Texture2D* pLocalTexture = nullptr;
+    ID3D11ShaderResourceView* pView = nullptr;
+    uint8_t* cpu_buffer = nullptr;
+    float confThreshold = 0.45f;
+
+    YoloEngine* engine = nullptr;
+    BoundingBox current_target = { 0 };
+
+    std::vector<std::string> modelList;
+    int selectedModelIndex = 0;
+    bool isModelLoaded = false;
+    char loadStatus[256] = u8"(Œ¥º”‘ÿ)";
+
+    int targetClass = -1;
+
+    void RefreshModelList();
+}; 
+ 
+========== HardwareModule.h ========== 
+#pragma once
+#include "UIModule.h"
+#include <string>
+#include <thread>
+#include <mutex>
+#include <atomic>
+#include <windows.h> // “˝»Î Windows µ◊≤„¿‡–Õ
+
+class HardwareModule : public UIModule {
+public:
+    std::string GetModuleName() const override;
+    void Init() override;
+    void Draw(ID3D11Device* pd3dDevice) override;
+    void Release() override;
+
+private:
+    int boardType = 0;
+    int comPortNum = 3;
+
+    // °æ–¬‘ˆ°ø£∫≤®Ãÿ¬ —°‘Ò
+    int baudRateIdx = 1;
+
+    char firmwarePath[512] = "";
+
+    std::string consoleOutput = "";
+    std::mutex consoleMutex;
+    bool isFlashing = false;
+
+    // °æ–¬‘ˆ°ø£∫¥Æø⁄º‡ ”∆˜∫À–ƒ±‰¡ø
+    std::atomic<bool> isMonitoring{ false };
+    HANDLE hSerial = INVALID_HANDLE_VALUE;
+
+    void StartFlashing();
+    void AppendConsole(const std::string& text);
+    void ExportLog();
+
+    // °æ–¬‘ˆ°ø£∫¥Æø⁄Õ®–≈∫À–ƒ∫Ø ˝
+    void StartSerialMonitor();
+    void StopSerialMonitor();
+}; 
+ 
+========== HardwareModule.cpp ========== 
+#include "HardwareModule.h"
+#include <stdio.h>
+#include <windows.h>  
+#include <commdlg.h>  
+#include <fstream>
+#include <vector>
+
+std::string HardwareModule::GetModuleName() const {
+    return u8"”≤º˛øÿ÷∆";
+}
+
+void HardwareModule::Init() {
+    AppendConsole(u8"[œµÕ≥] ’Ω ı”≤º˛øÿ÷∆÷––ƒ“—…œœﬂ°£\n");
+    AppendConsole(u8"[œµÕ≥] ◊º±∏æÕ–˜£¨µ»¥˝œ¬∑¢πÃº˛...\n");
+}
+
+void HardwareModule::AppendConsole(const std::string& text) {
+    std::lock_guard<std::mutex> lock(consoleMutex);
+
+    for (size_t i = 0; i < text.length(); ++i) {
+        char c = text[i];
+        if (c == '\r') {
+            if (i + 1 < text.length() && text[i + 1] == '\n') {
+                continue;
+            }
+            auto pos = consoleOutput.find_last_of('\n');
+            if (pos != std::string::npos) {
+                consoleOutput.erase(pos + 1);
+            }
+            else {
+                consoleOutput.clear();
+            }
+        }
+        else if (c != '\0') {
+            consoleOutput += c;
+        }
+    }
+}
+
+void HardwareModule::ExportLog() {
+    std::lock_guard<std::mutex> lock(consoleMutex);
+
+    int wsize = MultiByteToWideChar(CP_UTF8, 0, consoleOutput.c_str(), (int)consoleOutput.length(), NULL, 0);
+    std::wstring wbuf(wsize, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, consoleOutput.c_str(), (int)consoleOutput.length(), &wbuf[0], wsize);
+
+    int asize = WideCharToMultiByte(CP_ACP, 0, wbuf.data(), wsize, NULL, 0, NULL, NULL);
+    std::string ansiOutput(asize, '\0');
+    WideCharToMultiByte(CP_ACP, 0, wbuf.data(), wsize, &ansiOutput[0], asize, NULL, NULL);
+
+    std::ofstream outFile("hardware_run_log.txt", std::ios::binary);
+    if (outFile.is_open()) {
+        outFile.write(ansiOutput.data(), asize);
+        outFile.close();
+
+        consoleOutput += u8"\n[œµÕ≥] »’÷æ“—≥…π¶±£¥Ê÷¡ hardware_run_log.txt£°\n";
+        ShellExecuteA(NULL, "open", "hardware_run_log.txt", NULL, NULL, SW_SHOWNORMAL);
+    }
+    else {
+        consoleOutput += u8"\n[÷¬√¸¥ÌŒÛ] Œﬁ∑®…˙≥…»’÷æŒƒº˛£¨«ÎºÏ≤ÈŒƒº˛º–»®œﬁ£°\n";
+    }
+}
+
+void HardwareModule::StopSerialMonitor() {
+    if (isMonitoring) {
+        isMonitoring = false;
+        if (hSerial != INVALID_HANDLE_VALUE) {
+            CloseHandle(hSerial);
+            hSerial = INVALID_HANDLE_VALUE;
+        }
+        AppendConsole(u8"\n[œµÕ≥] ¥Æø⁄º‡ ”∆˜“—∂œø™°£\n");
+    }
+}
+
+void HardwareModule::StartSerialMonitor() {
+    std::string portName = "\\\\.\\COM" + std::to_string(comPortNum);
+
+    hSerial = CreateFileA(portName.c_str(), GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+
+    if (hSerial == INVALID_HANDLE_VALUE) {
+        AppendConsole(u8"\n[÷¬√¸¥ÌŒÛ] Œﬁ∑®¥Úø™ COM" + std::to_string(comPortNum) + u8"£°∂Àø⁄ø…ƒ‹≤ª¥Ê‘⁄ªÚ±ª’º”√°£\n");
+        isMonitoring = false;
+        return;
+    }
+
+    DCB dcbSerialParams = { 0 };
+    dcbSerialParams.DCBlength = sizeof(dcbSerialParams);
+    GetCommState(hSerial, &dcbSerialParams);
+
+    int baudRates[] = { 9600, 115200, 460800 };
+    dcbSerialParams.BaudRate = baudRates[baudRateIdx];
+    dcbSerialParams.ByteSize = 8;
+    dcbSerialParams.StopBits = ONESTOPBIT;
+    dcbSerialParams.Parity = NOPARITY;
+    SetCommState(hSerial, &dcbSerialParams);
+
+    COMMTIMEOUTS timeouts = { 0 };
+    timeouts.ReadIntervalTimeout = 20;
+    timeouts.ReadTotalTimeoutConstant = 20;
+    timeouts.ReadTotalTimeoutMultiplier = 5;
+    SetCommTimeouts(hSerial, &timeouts);
+
+    AppendConsole(u8"\n[œµÕ≥] ¥Æø⁄º‡Ã˝“—∆Ù∂Ø (≤®Ãÿ¬  " + std::to_string(baudRates[baudRateIdx]) + u8")... ÀÊ ±≤∂ªÒ±®Œƒ°£\n");
+    AppendConsole(u8"------------------------------------\n");
+
+    char buffer[256];
+    DWORD bytesRead;
+
+    while (isMonitoring) {
+        if (ReadFile(hSerial, buffer, sizeof(buffer) - 1, &bytesRead, NULL) && bytesRead > 0) {
+            buffer[bytesRead] = '\0';
+            AppendConsole(buffer);
+        }
+    }
+
+    if (hSerial != INVALID_HANDLE_VALUE) {
+        CloseHandle(hSerial);
+        hSerial = INVALID_HANDLE_VALUE;
+    }
+}
+
+void HardwareModule::StartFlashing() {
+    if (isMonitoring) {
+        StopSerialMonitor();
+        AppendConsole(u8"[œµÕ≥] “—◊‘∂Ø‘›Õ£¥Æø⁄º‡ ”∆˜“‘Ã⁄≥ˆÕ®–≈Õ®µ¿°£\n");
+    }
+
+    isFlashing = true;
+    AppendConsole(u8"\n====================================\n");
+    AppendConsole(u8"[»ŒŒÒ] ∆Ù∂ØŒÔ¿Ì≤„÷ÿ–¥–≠“È (æ≤ƒ¨ƒ£ Ω)...\n");
+
+    std::string portStr = "COM" + std::to_string(comPortNum);
+    std::string cmd;
+
+    if (boardType == 0) {
+        cmd = std::string("esptool.exe --port ") + portStr + " --baud 460800 write_flash 0x10000 \"" + firmwarePath + "\"";
+    }
+    else {
+        cmd = std::string("avrdude.exe -v -patmega32u4 -cavr109 -P") + portStr + " -b57600 -D -Uflash:w:\"" + firmwarePath + "\":i 2>&1";
+    }
+
+    AppendConsole(u8"[œµÕ≥] ÷¥––µ◊≤„√¸¡Ó: " + cmd + "\n\n");
+
+    SECURITY_ATTRIBUTES saAttr;
+    saAttr.nLength = sizeof(SECURITY_ATTRIBUTES);
+    saAttr.bInheritHandle = TRUE;
+    saAttr.lpSecurityDescriptor = NULL;
+
+    HANDLE hChildStd_OUT_Rd = NULL;
+    HANDLE hChildStd_OUT_Wr = NULL;
+
+    if (!CreatePipe(&hChildStd_OUT_Rd, &hChildStd_OUT_Wr, &saAttr, 0)) {
+        AppendConsole(u8"[÷¬√¸¥ÌŒÛ] Œﬁ∑®¥¥Ω®µ◊≤„Õ®–≈π‹µ¿£°\n");
+        isFlashing = false;
+        return;
+    }
+    SetHandleInformation(hChildStd_OUT_Rd, HANDLE_FLAG_INHERIT, 0);
+
+    STARTUPINFOW siStartInfo;
+    PROCESS_INFORMATION piProcInfo;
+    ZeroMemory(&piProcInfo, sizeof(PROCESS_INFORMATION));
+    ZeroMemory(&siStartInfo, sizeof(STARTUPINFOW));
+    siStartInfo.cb = sizeof(STARTUPINFOW);
+    siStartInfo.hStdError = hChildStd_OUT_Wr;
+    siStartInfo.hStdOutput = hChildStd_OUT_Wr;
+    siStartInfo.dwFlags |= STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
+    siStartInfo.wShowWindow = SW_HIDE;
+
+    std::string fullCmd = "cmd.exe /c " + cmd;
+
+    int wsize_cmd = MultiByteToWideChar(CP_UTF8, 0, fullCmd.c_str(), -1, NULL, 0);
+    std::vector<WCHAR> wcmd(wsize_cmd);
+    MultiByteToWideChar(CP_UTF8, 0, fullCmd.c_str(), -1, wcmd.data(), wsize_cmd);
+
+    BOOL bSuccess = CreateProcessW(NULL, wcmd.data(), NULL, NULL, TRUE, CREATE_NO_WINDOW, NULL, NULL, &siStartInfo, &piProcInfo);
+
+    if (!bSuccess) {
+        AppendConsole(u8"[÷¬√¸¥ÌŒÛ] Œﬁ∑®ªΩ–—…’¬º≥Ã–Ú£°\n");
+        AppendConsole(u8"[Ã· æ] «Î»∑±£…’¬ºπ§æﬂ”Î±æ≥Ã–Ú‘⁄Õ¨“ªŒƒº˛º–£°\n");
+        CloseHandle(hChildStd_OUT_Rd);
+        CloseHandle(hChildStd_OUT_Wr);
+        isFlashing = false;
+        return;
+    }
+
+    CloseHandle(hChildStd_OUT_Wr);
+
+    DWORD dwRead;
+    CHAR chBuf[256];
+    while (ReadFile(hChildStd_OUT_Rd, chBuf, sizeof(chBuf) - 1, &dwRead, NULL) && dwRead != 0) {
+        chBuf[dwRead] = '\0';
+
+        int wsize = MultiByteToWideChar(CP_ACP, 0, chBuf, dwRead, NULL, 0);
+        std::wstring wbuf(wsize, L'\0');
+        MultiByteToWideChar(CP_ACP, 0, chBuf, dwRead, &wbuf[0], wsize);
+
+        int u8size = WideCharToMultiByte(CP_UTF8, 0, wbuf.data(), wsize, NULL, 0, NULL, NULL);
+        std::string utf8buf(u8size, '\0');
+        WideCharToMultiByte(CP_UTF8, 0, wbuf.data(), wsize, &utf8buf[0], u8size, NULL, NULL);
+
+        AppendConsole(utf8buf);
+    }
+
+    WaitForSingleObject(piProcInfo.hProcess, INFINITE);
+    DWORD exitCode;
+    GetExitCodeProcess(piProcInfo.hProcess, &exitCode);
+
+    CloseHandle(piProcInfo.hProcess);
+    CloseHandle(piProcInfo.hThread);
+    CloseHandle(hChildStd_OUT_Rd);
+
+    AppendConsole(u8"\n====================================\n");
+    if (exitCode == 0) {
+        AppendConsole(u8"[≥…π¶] πÃº˛–¥»ÎÕÍ±œ£°–æ∆¨’˝‘⁄÷ÿ∆Ù...\n");
+    }
+    else {
+        AppendConsole(u8"[ ß∞‹] –¥»Î÷–∂œ°£«ÎºÏ≤È£∫\n1. ∂Àø⁄∫≈ «∑Ò’˝»∑£ø\n2. –æ∆¨ «∑ÒΩ¯»Î¡À Boot ƒ£ Ω£ø\n");
+    }
+
+    isFlashing = false;
+}
+
+void HardwareModule::Draw(ID3D11Device* pd3dDevice) {
+    ImGui::TextColored(ImVec4(0.8f, 0.8f, 0.8f, 1.0f), u8"”≤º˛Õ®–≈”Î…’¬º÷––ƒ");
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    if (ImGui::BeginTable("HardwareLayout", 2, ImGuiTableFlags_None)) {
+        ImGui::TableSetupColumn("Settings", ImGuiTableColumnFlags_WidthFixed, 320.0f);
+        ImGui::TableSetupColumn("Console", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableNextRow();
+
+        ImGui::TableSetColumnIndex(0);
+
+        ImGui::TextColored(ImVec4(0.66f, 0.33f, 0.97f, 1.0f), u8"°ˆ ƒø±Í–æ∆¨");
+        ImGui::RadioButton(u8"ESP", &boardType, 0);
+        ImGui::SameLine();
+        ImGui::RadioButton(u8"32U4", &boardType, 1);
+
+        ImGui::Spacing();
+        ImGui::TextColored(ImVec4(0.66f, 0.33f, 0.97f, 1.0f), u8"°ˆ ∂Àø⁄≈‰÷√");
+        ImGui::SetNextItemWidth(-1.0f);
+        ImGui::InputInt(u8" Õ®–≈∂Àø⁄", &comPortNum);
+        ImGui::TextDisabled(u8"¥Úø™…Ë±∏π‹¿Ì∆˜ø¥∂Àø⁄ «comº∏");
+
+        ImGui::Spacing();
+        ImGui::TextColored(ImVec4(0.66f, 0.33f, 0.97f, 1.0f), u8"°ˆ πÃº˛◊∞‘ÿ");
+
+        ImGui::SetNextItemWidth(240.0f);
+        ImGui::InputText(u8"##FirmwarePath", firmwarePath, 512);
+        ImGui::SameLine();
+
+        if (ImGui::Button(u8"‰Ø¿¿", ImVec2(-1.0f, 0))) {
+            OPENFILENAMEW ofn;
+            WCHAR szFile[260] = { 0 };
+            ZeroMemory(&ofn, sizeof(OPENFILENAMEW));
+            ofn.lStructSize = sizeof(OPENFILENAMEW);
+            ofn.hwndOwner = NULL;
+            ofn.lpstrFile = szFile;
+            ofn.nMaxFile = sizeof(szFile);
+
+            if (boardType == 0) {
+                ofn.lpstrFilter = L"ESP32 Binaries (*.bin)\0*.bin\0All Files (*.*)\0*.*\0";
+            }
+            else {
+                ofn.lpstrFilter = L"AVR Hex Files (*.hex)\0*.hex\0All Files (*.*)\0*.*\0";
+            }
+
+            ofn.nFilterIndex = 1;
+            ofn.lpstrFileTitle = NULL;
+            ofn.nMaxFileTitle = 0;
+            ofn.lpstrInitialDir = NULL;
+            ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
+
+            if (GetOpenFileNameW(&ofn) == TRUE) {
+                int u8size = WideCharToMultiByte(CP_UTF8, 0, ofn.lpstrFile, -1, NULL, 0, NULL, NULL);
+                std::string utf8Path(u8size, '\0');
+                WideCharToMultiByte(CP_UTF8, 0, ofn.lpstrFile, -1, &utf8Path[0], u8size, NULL, NULL);
+                strcpy_s(firmwarePath, 512, utf8Path.c_str());
+            }
+        }
+
+        if (boardType == 0) {
+            ImGui::TextDisabled(u8"ESPœµ¡–«Î—°‘Ò .bin ∏Ò ΩŒƒº˛");
+        }
+        else {
+            ImGui::TextDisabled(u8"AVRœµ¡–«Î—°‘Ò .hex ∏Ò ΩŒƒº˛");
+        }
+
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+
+        if (isFlashing) {
+            ImGui::BeginDisabled();
+            ImGui::Button(u8"[ ’˝‘⁄◊¢»ÎπÃº˛... Œ∂œµÁ ]", ImVec2(-1.0f, 45));
+            ImGui::EndDisabled();
+        }
+        else {
+            if (ImGui::Button(u8"[ > ] ø™ º…’¬ºŒÔ¿Ì÷ÿ–¥", ImVec2(-1.0f, 45))) {
+                std::thread(&HardwareModule::StartFlashing, this).detach();
+            }
+        }
+
+        // =====================================
+        // ”“≤‡÷’∂À«¯ & º‡ ”∆˜øÿ÷∆ (»´–¬≈≈∞Ê)
+        // =====================================
+        ImGui::TableSetColumnIndex(1);
+        ImGui::Indent(10.0f);
+
+        ImGui::TextColored(ImVec4(0.0f, 0.8f, 1.0f, 1.0f), u8"°ˆ ÷’∂Àº‡ ”∆˜");
+        ImGui::Spacing();
+
+        // °æµ⁄“ª≈≈£∫≤®Ãÿ¬ ”Îø™πÿøÿ÷∆°ø
+        ImGui::SetNextItemWidth(90.0f);
+        const char* baud_items[] = { "9600", "115200", "460800" };
+        ImGui::Combo("##BaudRate", &baudRateIdx, baud_items, IM_ARRAYSIZE(baud_items));
+        ImGui::SameLine();
+
+        if (isMonitoring) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.8f, 0.2f, 0.2f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.9f, 0.3f, 0.3f, 1.0f));
+            if (ImGui::Button(u8"[ Õ£÷πº‡ ” ]")) {
+                StopSerialMonitor();
+            }
+            ImGui::PopStyleColor(2);
+        }
+        else {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.6f, 0.2f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.3f, 0.7f, 0.3f, 1.0f));
+            if (ImGui::Button(u8"[ ø™∆Ùº‡ ” ]")) {
+                if (isFlashing) {
+                    AppendConsole(u8"\n[æØ∏Ê] ’˝‘⁄…’¬º÷–£¨Œﬁ∑®ø™∆Ùº‡ ”∆˜£°\n");
+                }
+                else {
+                    isMonitoring = true;
+                    std::thread(&HardwareModule::StartSerialMonitor, this).detach();
+                }
+            }
+            ImGui::PopStyleColor(2);
+        }
+
+        // °æµ⁄∂˛≈≈£∫÷’∂À≤Ÿ◊˜π§æﬂ¿∏£¨Œ»Œ»Ã˘ΩÙ≤ª∂œ––°ø
+        ImGui::Spacing();
+        if (ImGui::Button(u8"∏¥÷∆»´≤ø")) {
+            std::lock_guard<std::mutex> lock(consoleMutex);
+            ImGui::SetClipboardText(consoleOutput.c_str());
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(u8"«Âø’")) {
+            std::lock_guard<std::mutex> lock(consoleMutex);
+            consoleOutput.clear();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(u8"µº≥ˆ≤¢¥Úø™")) {
+            ExportLog();
+        }
+
+        ImGui::Spacing();
+
+        // °æµ⁄»˝≈≈£∫÷’∂À»’÷æ ‰≥ˆøÚ°ø
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.05f, 0.05f, 0.06f, 1.0f));
+        ImGui::BeginChild("Console", ImVec2(0, -1), true, ImGuiWindowFlags_AlwaysVerticalScrollbar);
+
+        {
+            std::lock_guard<std::mutex> lock(consoleMutex);
+            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.2f, 1.0f, 0.2f, 1.0f));
+
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextUnformatted(consoleOutput.c_str());
+            ImGui::PopTextWrapPos();
+
+            ImGui::PopStyleColor();
+        }
+
+        if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
+            ImGui::SetScrollHereY(1.0f);
+        }
+
+        ImGui::EndChild();
+        ImGui::PopStyleColor();
+        ImGui::Unindent(10.0f);
+
+        ImGui::EndTable();
+    }
+}
+
+void HardwareModule::Release() {
+    StopSerialMonitor();
+}
+ 
+ 
+========== SandboxModule.cpp ========== 
+Ôªø#include "SandboxModule.h"
+
+void SandboxModule::Draw(ID3D11Device* pd3dDevice) {
+    if (!inCanvasMode) {
+        // ‰∏ÄÁ∫ßÊ®°ÂºèÔºåÂè™ÊòæÁ§∫ÈááÊ†∑ÊåâÈíÆ
+        if (ImGui::Button(u8"ÂºÄÂßãÈááÊ†∑", ImVec2(200, 45))) {
+            inCanvasMode = true;
+            recorder.StartRecording();
+            lastMousePos = ImGui::GetIO().MousePos;
+        }
+        ImGui::Text(u8"ÁÇπÂáªÊåâÈíÆËøõÂÖ•ÈááÊ†∑Ê®°Âºè");
+    }
+    else {
+        // ‰∫åÁ∫ßÊ®°ÂºèÔºåËøõÂÖ•ÁîªÂ∏ÉÈááÊ†∑
+        DrawCanvas();
+
+        ImGui::Spacing();
+        if (ImGui::Button(u8"ÈÄÄÂá∫ÈááÊ†∑", ImVec2(200, 45))) {
+            inCanvasMode = false;
+            recorder.StopRecording();
+        }
+    }
+}
+
+void SandboxModule::DrawCanvas() {
+    ImVec2 canvasPos = ImGui::GetCursorScreenPos();
+    ImVec2 canvasSize = ImGui::GetContentRegionAvail();
+    ImDrawList* drawList = ImGui::GetWindowDrawList();
+
+    // ËÉåÊôØÁîªÂ∏É
+    drawList->AddRectFilled(canvasPos, ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y), IM_COL32(15, 17, 21, 255));
+
+    // ÁΩëÊ†ºÔºå‰∏•Ê†ºÂú®ÁîªÂ∏ÉÂÜÖ
+    float step = 40.0f;
+    for (float x = 0; x < canvasSize.x; x += step)
+        drawList->AddLine(ImVec2(canvasPos.x + x, canvasPos.y), ImVec2(canvasPos.x + x, canvasPos.y + canvasSize.y), IM_COL32(255, 255, 255, 12));
+    for (float y = 0; y < canvasSize.y; y += step)
+        drawList->AddLine(ImVec2(canvasPos.x, canvasPos.y + y), ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + y), IM_COL32(255, 255, 255, 12));
+
+    // Èº†Ê†áÈááÊ†∑ÔºåÂè™Âú®ÁîªÂ∏ÉÂÜÖ
+    ImVec2 mousePos = ImGui::GetIO().MousePos;
+    if (ImGui::IsMouseHoveringRect(canvasPos, ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y)) && ImGui::IsMouseDown(0)) {
+        float dx = mousePos.x - lastMousePos.x;
+        float dy = mousePos.y - lastMousePos.y;
+        recorder.AddFrame(ImGui::GetTime(), mousePos.x - canvasPos.x, mousePos.y - canvasPos.y, dx, dy);
+        lastMousePos = mousePos;
+    }
+
+    // ÁªòÂà∂ËΩ®Ëøπ
+    const auto& frames = recorder.GetFrames();
+    for (size_t i = 1; i < frames.size(); ++i) {
+        const auto& a = frames[i - 1];
+        const auto& b = frames[i];
+        drawList->AddLine(ImVec2(canvasPos.x + a.x, canvasPos.y + a.y), ImVec2(canvasPos.x + b.x, canvasPos.y + b.y), IM_COL32(120, 170, 255, 180), 1.8f);
+    }
+
+    ImGui::Dummy(canvasSize);
+}
+ 
+ 
+========== SandboxModule.h ========== 
+#pragma once
+#include "UIModule.h"
+#include "MouseRecorder.h"
+#include <string>
+#include <d3d11.h>
+#include "imgui.h"
+
+class SandboxModule : public UIModule {
+public:
+    SandboxModule() : inCanvasMode(false) {}
+    ~SandboxModule() override = default;
+
+    void Init() override {}
+    void Release() override {}
+    void Draw(ID3D11Device* pd3dDevice) override;
+
+    std::string GetModuleName() const override { return u8"πÏº£≤…—˘∆˜"; }
+
+private:
+    void DrawCanvas();
+
+    MouseRecorder recorder;
+    bool inCanvasMode;
+    ImVec2 lastMousePos;
+};
+ 
+ 
+========== MouseRecorder.h ========== 
+#pragma once
+
+#include <vector>
+
+struct MouseFrame
+{
+    double timestamp;
+
+    float x;
+    float y;
+
+    float dx;
+    float dy;
+};
+
+class MouseRecorder
+{
+public:
+
+    void StartRecording();
+
+    void StopRecording();
+
+    void AddFrame(
+        double timestamp,
+        float x,
+        float y,
+        float dx,
+        float dy
+    );
+
+    bool IsRecording() const;
+
+    const std::vector<MouseFrame>& GetFrames() const;
+
+private:
+
+    bool recording = false;
+
+    std::vector<MouseFrame> frames;
+}; 
+ 
+========== MouseRecorder.cpp ========== 
+#include "MouseRecorder.h"
+
+void MouseRecorder::StartRecording()
+{
+    frames.clear();
+
+    recording = true;
+}
+
+void MouseRecorder::StopRecording()
+{
+    recording = false;
+}
+
+void MouseRecorder::AddFrame(
+    double timestamp,
+    float x,
+    float y,
+    float dx,
+    float dy
+)
+{
+    if (!recording)
+        return;
+
+    frames.push_back({
+        timestamp,
+        x,
+        y,
+        dx,
+        dy
+        });
+}
+
+bool MouseRecorder::IsRecording() const
+{
+    return recording;
+}
+
+const std::vector<MouseFrame>& MouseRecorder::GetFrames() const
+{
+    return frames;
+} 
+ 
+========== TrajetoryPredictor.cpp ========== 
+ 
+ 
+========== TrajetoryPredictor.h ========== 
+#pragma once
+ 
+ 

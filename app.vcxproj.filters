@@ -1,0 +1,237 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="源文件">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="头文件">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="资源文件">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="ImGui">
+      <UniqueIdentifier>{e0e78730-0b2c-46c5-b59a-a85e92850349}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="mycode">
+      <UniqueIdentifier>{68155fba-b492-479d-9f1b-132504abe43b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="mycode\ui">
+      <UniqueIdentifier>{4d167132-9a8f-481a-9d57-c2c0daf04ecc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="mycode\轨迹生成模块">
+      <UniqueIdentifier>{1af58d2d-2472-45c9-a5b7-e0adf216f303}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="mycode\视觉识别模块">
+      <UniqueIdentifier>{aaa7e091-c535-406d-86b7-0a23d8a7508a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="mycode\硬件烧录模块">
+      <UniqueIdentifier>{eae97617-81be-4ee2-be49-e81a2b3f08cf}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="ImGui\imconfig.h">
+      <Filter>ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="ImGui\imgui_impl_dx11.h">
+      <Filter>ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="ImGui\imgui_impl_win32.h">
+      <Filter>ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="ImGui\imgui_internal.h">
+      <Filter>ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="ImGui\imstb_rectpack.h">
+      <Filter>ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="ImGui\imstb_textedit.h">
+      <Filter>ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="ImGui\imstb_truetype.h">
+      <Filter>ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="Spout.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="SpoutDirectX.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="SpoutSenderNames.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="SpoutCommon.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="SpoutGL.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="SpoutCopy.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\cpu_provider_factory.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\onnxruntime_c_api.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\onnxruntime_cxx_api.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\onnxruntime_cxx_inline.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\onnxruntime_env_config_keys.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\onnxruntime_ep_c_api.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\onnxruntime_ep_device_ep_metadata_keys.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\onnxruntime_float16.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\onnxruntime_lite_custom_op.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\onnxruntime_run_options_config_keys.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\onnxruntime_session_options_config_keys.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\onnxruntime_training_c_api.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\onnxruntime_training_cxx_api.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\onnxruntime_training_cxx_inline.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="include\provider_options.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="SpoutDX.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="SpoutFrameCount.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="SpoutSharedMemory.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="SpoutGLextensions.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="SpoutUtils.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="ImGui\imgui.h">
+      <Filter>ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="AppUI.h">
+      <Filter>mycode\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="HardwareModule.h">
+      <Filter>mycode\硬件烧录模块</Filter>
+    </ClInclude>
+    <ClInclude Include="UIModule.h">
+      <Filter>mycode\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="YoloEngine.hpp">
+      <Filter>mycode\视觉识别模块</Filter>
+    </ClInclude>
+    <ClInclude Include="YoloModule.h">
+      <Filter>mycode\视觉识别模块</Filter>
+    </ClInclude>
+    <ClInclude Include="SandboxModule.h">
+      <Filter>mycode\轨迹生成模块</Filter>
+    </ClInclude>
+    <ClInclude Include="MouseRecorder.h">
+      <Filter>mycode\轨迹生成模块</Filter>
+    </ClInclude>
+    <ClInclude Include="TrajetoryPredictor.h">
+      <Filter>mycode\轨迹生成模块</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="ImGui\imgui.cpp">
+      <Filter>ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="ImGui\imgui_demo.cpp">
+      <Filter>ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="ImGui\imgui_draw.cpp">
+      <Filter>ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="ImGui\imgui_impl_dx11.cpp">
+      <Filter>ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="ImGui\imgui_impl_win32.cpp">
+      <Filter>ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="ImGui\imgui_tables.cpp">
+      <Filter>ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="ImGui\imgui_widgets.cpp">
+      <Filter>ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>mycode</Filter>
+    </ClCompile>
+    <ClCompile Include="Spout.cpp">
+      <Filter>头文件</Filter>
+    </ClCompile>
+    <ClCompile Include="SpoutDirectX.cpp">
+      <Filter>头文件</Filter>
+    </ClCompile>
+    <ClCompile Include="SpoutFrameCount.cpp">
+      <Filter>头文件</Filter>
+    </ClCompile>
+    <ClCompile Include="SpoutGL.cpp">
+      <Filter>头文件</Filter>
+    </ClCompile>
+    <ClCompile Include="SpoutGLextensions.cpp">
+      <Filter>头文件</Filter>
+    </ClCompile>
+    <ClCompile Include="SpoutSenderNames.cpp">
+      <Filter>头文件</Filter>
+    </ClCompile>
+    <ClCompile Include="SpoutSharedMemory.cpp">
+      <Filter>头文件</Filter>
+    </ClCompile>
+    <ClCompile Include="SpoutDX.cpp">
+      <Filter>头文件</Filter>
+    </ClCompile>
+    <ClCompile Include="SpoutCopy.cpp">
+      <Filter>头文件</Filter>
+    </ClCompile>
+    <ClCompile Include="SpoutUtils.cpp">
+      <Filter>头文件</Filter>
+    </ClCompile>
+    <ClCompile Include="AppUI.cpp">
+      <Filter>mycode\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="HardwareModule.cpp">
+      <Filter>mycode\硬件烧录模块</Filter>
+    </ClCompile>
+    <ClCompile Include="YoloModule.cpp">
+      <Filter>mycode\视觉识别模块</Filter>
+    </ClCompile>
+    <ClCompile Include="SandboxModule.cpp">
+      <Filter>mycode\轨迹生成模块</Filter>
+    </ClCompile>
+    <ClCompile Include="MouseRecorder.cpp">
+      <Filter>mycode\轨迹生成模块</Filter>
+    </ClCompile>
+    <ClCompile Include="TrajetoryPredictor.cpp">
+      <Filter>mycode\轨迹生成模块</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>
